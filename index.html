@@ -125,6 +125,7 @@
   #qr { width: 220px; height: 220px; margin: 20px auto 6px; display: grid; place-items: center; }
   #qr svg { width: 100%; height: 100%; }
   #qr-link { font-weight: 600; }
+  .is-phone .desktop-only { display: none; }
   .wa-card { background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 28px; }
   .wa-card .chip { background: var(--tangerine); color: var(--ink); }
   .wa-card h3 { font-size: 26px; margin: 16px 0 10px; }
@@ -231,7 +232,7 @@
       <a class="link" href="#how">How it works</a>
       <a class="link" href="#pricing">Pricing</a>
       <a class="link" href="#faq">FAQ</a>
-      <a class="btn btn-ink btn-sm" data-telegram href="https://telegram.org/">Start on Telegram</a>
+      <a class="btn btn-ink btn-sm" data-telegram data-web-label="Open Telegram Web" href="https://telegram.org/">Start on Telegram</a>
     </nav>
   </div>
 </header>
@@ -245,11 +246,12 @@
         <h1>Send a<br>photo.<br><span class="orange">It's gone.</span></h1>
         <p class="lede">For the stuff you keep meaning to sell. Snap it in Telegram, approve the listing, and Gone! handles eBay, price drops and offers until it's sold.</p>
         <div class="ctas">
-          <a class="btn btn-primary" data-telegram href="https://telegram.org/">Start selling on Telegram</a>
+          <a class="btn btn-primary" data-telegram data-web-label="Open in Telegram Web" href="https://telegram.org/">Start selling on Telegram</a>
           <a class="btn btn-ghost" href="#how">See how it works</a>
         </div>
         <p class="fine">Nothing goes live until you approve it. Never sells below your lowest price.<br>
-          Not on Telegram yet? <a href="#new-to-telegram">It takes two minutes</a>.</p>
+          Not on Telegram yet? <a href="#new-to-telegram">It takes two minutes</a>.<span class="desktop-only"><br>
+          Have the Telegram app on this computer? <a data-telegram-app href="https://telegram.org/">Open it in the app</a>.</span></p>
       </div>
 
       <div>
@@ -320,8 +322,8 @@
             <li>
               <div>
                 <b>Open Gone! and tap Start</b>
-                <p>Tap the button below on your phone, or scan the code with your camera if you're on a computer. Then send a photo.</p>
-                <div class="stores"><a data-telegram href="https://telegram.org/">Open Gone! in Telegram</a></div>
+                <p>On your phone, tap the button below. On a computer, it opens Telegram's website: log in there, or scan the code to carry on from your phone. Then send a photo.</p>
+                <div class="stores"><a data-telegram data-web-label="Open Gone! in Telegram Web" href="https://telegram.org/">Open Gone! in Telegram</a></div>
               </div>
             </li>
           </ol>
@@ -331,8 +333,8 @@
           <div class="qr-card">
             <h3>On a computer?</h3>
             <p>Point your phone's camera here. It opens this page on your phone, with everything you need to get started.</p>
-            <a id="qr" data-telegram href="https://telegram.org/" aria-label="QR code that opens Gone! in Telegram"></a>
-            <p><a id="qr-link" data-telegram href="https://telegram.org/"></a></p>
+            <div id="qr" role="img" aria-label="QR code that opens this page on your phone"></div>
+            <p id="qr-link"></p>
           </div>
           <div class="wa-card">
             <span class="chip">Coming soon</span>
@@ -403,7 +405,7 @@
     <div class="wrap">
       <p class="kicker">That box in the hall?</p>
       <div class="logo" aria-label="Gone!">Gone<span class="bang" aria-hidden="true"><svg viewBox="-1.05 -1.05 2.1 2.1"><use href="#dot-ink"/></svg></span></div>
-      <div><a class="btn btn-ink" data-telegram href="https://telegram.org/">Start selling on Telegram</a></div>
+      <div><a class="btn btn-ink" data-telegram data-web-label="Start selling in Telegram Web" href="https://telegram.org/">Start selling on Telegram</a></div>
     </div>
   </section>
 </main>
@@ -428,7 +430,16 @@
   /* =================================== */
 
   const tgUrl = TELEGRAM_BOT ? `https://t.me/${TELEGRAM_BOT}?start=web` : "https://telegram.org/";
-  document.querySelectorAll("[data-telegram]").forEach((a) => { a.href = tgUrl; a.rel = "noopener"; });
+  // Phones open the Telegram app; computers open Telegram's website, which works without installing anything.
+  const webUrl = TELEGRAM_BOT ? `https://web.telegram.org/k/#@${TELEGRAM_BOT}` : "https://web.telegram.org/";
+  const isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  document.documentElement.classList.toggle("is-phone", isPhone);
+  document.querySelectorAll("[data-telegram]").forEach((a) => {
+    a.href = isPhone ? tgUrl : webUrl;
+    a.rel = "noopener";
+    if (!isPhone) { a.target = "_blank"; if (a.dataset.webLabel) a.textContent = a.dataset.webLabel; }
+  });
+  document.querySelectorAll("[data-telegram-app]").forEach((a) => { a.href = tgUrl; a.rel = "noopener"; });
 
   if (WHATSAPP_WAITLIST_URL) {
     const wa = document.getElementById("wa-notify");
@@ -446,7 +457,7 @@
     qr.addData(qrTarget);
     qr.make();
     qrBox.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-    qrLink.textContent = `t.me/${TELEGRAM_BOT}`;
+    qrLink.textContent = qrTarget.replace(/^https?:\/\//, "").replace(/\/$/, "");
   } else {
     qrBox.textContent = "QR code appears once TELEGRAM_BOT is set.";
     qrBox.style.cssText += "border:2px dashed #15141A;border-radius:16px;font-size:14px;padding:20px;color:#3d3b44";
